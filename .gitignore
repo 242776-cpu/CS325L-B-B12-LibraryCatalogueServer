@@ -1,0 +1,36 @@
+# CMake / build outputs
+build/
+build-*/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+Makefile.generated
+
+# C/C++ artifacts
+*.o
+*.a
+*.so
+*.d
+*.gcda
+*.gcno
+
+# Qt Creator user files
+*.pro.user
+*.pro.user.*
+moc_*
+ui_*
+qrc_*
+
+# xv6 build artifacts
+*.img
+*.sym
+*.asm
+fs.img
+xv6.img
+
+# Editor / OS files
+.DS_Store
+.vscode/
+.idea/
