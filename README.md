@@ -67,4 +67,5 @@ The `xv6/` folder contains an instruction file only. Place the instructor-approv
 
 ## Submission reminder
 
-Follow the instructor's exact requirements for real Git authorship, member-specific commits, xv6 patches, clean boot verification, final tag, ZIP (including `.git`) and report. Do not fabricate commit authorship or dates.
+Follow the instructor's exact requirements for real Git authorship, member-specific commits, xv6 patches, clean boot verification, final tag, ZIP (including `.git`) and report. Do not fabricate commit authorship or dates..
+
