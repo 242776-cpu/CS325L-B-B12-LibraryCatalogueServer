@@ -1,5 +1,7 @@
-# Abdullah A2 — Search Threads, Semaphore and SIGALRM
+# Abdullah A3 — Search Process and IPC
 
-Includes A1 plus bounded POSIX semaphore permits, asynchronous searches, a detached index refresh thread with safe shared ownership, and a SIGALRM handler that only sets a signal-safe flag.
+Includes A1–A2 plus fork/exec/waitpid worker launching, bidirectional anonymous pipe exchange, NDJSON framing, and a nonblocking `search2cat` FIFO lookup publisher.
 
-**Apply after A1:** unzip into the same integrated project root, replacing files when prompted.
+The Catalogue-side FIFO reader/reply flow is not yet implemented; do not claim end-to-end cross-process search.
+
+**Apply after A2.**
