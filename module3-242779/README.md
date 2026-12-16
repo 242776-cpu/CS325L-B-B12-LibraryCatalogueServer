@@ -1,7 +1,7 @@
-# Abdullah A3 — Search Process and IPC
+# Abdullah A4 — LRU vs FIFO Cache Experiment
 
-Includes A1–A2 plus fork/exec/waitpid worker launching, bidirectional anonymous pipe exchange, NDJSON framing, and a nonblocking `search2cat` FIFO lookup publisher.
+Includes A1–A3 plus bounded thread-safe LRU and FIFO caches, unit tests, and a deterministic experiment that writes `module3-242779/results/lru_vs_fifo.csv`.
 
-The Catalogue-side FIFO reader/reply flow is not yet implemented; do not claim end-to-end cross-process search.
+**Apply after A3.**
 
-**Apply after A2.**
+**Integration note:** The Catalogue-side FIFO reader/reply flow is not yet implemented. Do not claim end-to-end cross-process search.
