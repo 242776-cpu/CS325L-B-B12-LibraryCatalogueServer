@@ -1,4 +1,6 @@
 add_executable(library_catalogue_app
+    ProcessGroupController.cpp
+    ProcessGroupController.h
     main.cpp
     MainWindow.cpp
     MainWindow.h

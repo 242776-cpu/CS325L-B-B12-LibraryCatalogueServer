@@ -68,12 +68,13 @@ target_include_directories(catalogue_memory_allocator_test PRIVATE src)
 add_test(NAME catalogue_memory_allocator_test
          COMMAND catalogue_memory_allocator_test)
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
-add_executable(catalogue_gui
-    src/gui/main.cpp
-    src/gui/CatalogueWindow.cpp
-    src/gui/CatalogueWindow.h
-    src/catalogue/Catalogue.cpp
-)
-target_include_directories(catalogue_gui PRIVATE src)
-target_link_libraries(catalogue_gui PRIVATE Qt5::Widgets Threads::Threads)
+if(B12_BUILD_GUI)
+    add_executable(catalogue_gui
+        src/gui/main.cpp
+        src/gui/CatalogueWindow.cpp
+        src/gui/CatalogueWindow.h
+        src/catalogue/Catalogue.cpp
+    )
+    target_include_directories(catalogue_gui PRIVATE src)
+    target_link_libraries(catalogue_gui PRIVATE Qt5::Widgets Threads::Threads)
+endif()

@@ -1,3 +1,3 @@
 # Final report
 
-Place the submitted report PDF here after implementation and testing. The report should document the actual architecture, one chapter per module, integration, extra feature, experiments, xv6 changes and each member's real contribution.
+Place the final, reviewed report PDF in this directory after completing and demonstrating the end-to-end application, process-group feature, experiments and combined xv6 patch. The report should include system design, one chapter per module, integration, the extra feature, experiment methods/results, xv6 syscall changes, test evidence and the actual contribution map.

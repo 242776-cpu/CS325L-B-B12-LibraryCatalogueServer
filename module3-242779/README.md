@@ -1,7 +1,40 @@
-# Abdullah A5 — Catalogue/Search GUI Integration
+# Module 3 — Search & Index
 
-Includes A1–A4 plus `SearchCoordinator`, which refreshes the derived index from Catalogue, uses the async search service and an LRU query-result cache, and can publish a missing-ID lookup request. Updates the main Qt application to use this coordinator.
+**Owner:** Abdullah Nasir (242779)
 
-Live `cat2search` consumption, Catalogue-side `search2cat` replies, process-group controls and xv6 `getsyscallcount()` remain separate outstanding work. The instructor-approved xv6 source tree is absent from the uploaded project, so the kernel syscall is not fabricated here.
+## Implemented components
 
-**Apply after A4.**
+- Search indexing and query handling.
+- Concurrent search service and semaphore-based concurrency gate.
+- Detached index builder.
+- `SIGALRM` index-refresh signal handler.
+- Fork/exec/waitpid search worker.
+- GUI/worker pipe helper.
+- NDJSON message framing and Catalogue lookup FIFO publisher.
+- LRU and FIFO search-cache policies.
+- `SearchCoordinator`, which rebuilds the derived index from Catalogue and caches query results.
+- Qt integration through the in-process `SearchCoordinator`.
+- C++ cache experiment writing `results/lru_vs_fifo.csv`.
+
+## Tests
+
+The root CTest suite includes:
+
+- `search_foundation_self_test`
+- `search_index_test`
+- `search_concurrency_test`
+- `search_ipc_process_test`
+- `search_cache_test`
+- `search_coordinator_test`
+
+Run from the repository root:
+
+```bash
+cmake -S . -B build -DB12_BUILD_GUI=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+## Integration boundary
+
+The shared Qt GUI uses `SearchCoordinator` in-process. Live `cat2search` consumption, Catalogue-side `search2cat` replies, and the independent search process/pipe path are not yet connected as a complete runtime request/reply workflow. The shared xv6 tree contains the `getsyscallcount()` change; generate and clean-apply the required member patch before submission.
