@@ -116,3 +116,10 @@ sys_getsyscallcount(void)
 {
   return myproc()->syscall_count;
 }
+
+// Count zombie children belonging to the calling process.
+uint64
+sys_getzombiecount(void)
+{
+  return countzombiechildren();
+}

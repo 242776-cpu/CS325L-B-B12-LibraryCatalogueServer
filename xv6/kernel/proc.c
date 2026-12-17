@@ -703,3 +703,25 @@ procdump(void)
     printk("\n");
   }
 }
+
+// Return the number of zombie children owned by the calling process.
+int
+countzombiechildren(void)
+{
+  struct proc *parent = myproc();
+  struct proc *child;
+  int count = 0;
+
+  acquire(&wait_lock);
+  for (child = proc; child < &proc[NPROC]; child++) {
+    if (child->parent == parent) {
+      acquire(&child->lock);
+      if (child->parent == parent && child->state == ZOMBIE)
+        count++;
+      release(&child->lock);
+    }
+  }
+  release(&wait_lock);
+
+  return count;
+}
