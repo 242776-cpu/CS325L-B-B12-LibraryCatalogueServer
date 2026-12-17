@@ -1,9 +1,22 @@
-# System Architecture
+# System architecture and current integration boundary
 
-The Qt Widgets application is the shared user interface. It presents Catalogue, Circulation, Search & Index and Module Control Panel tabs. The three module executables remain independent and own their respective domain logic.
+## Intended project architecture
 
-The Catalogue Server is the authoritative owner of book records and availability. Circulation owns loan records but must consult/update catalogue availability through the agreed IPC interface. Search owns its derived index/cache and receives catalogue changes so it can refresh its searchable view.
+The project specification describes one shared Qt window with three module-owned worker subsystems. Each GUI-to-worker path uses an anonymous pipe, and the module-to-module data paths use four named FIFOs:
 
-GUI-to-worker communication uses anonymous pipes as required by the proposal. Module-to-module messages use the four named FIFOs listed in `ipc-protocol.md`. Worker lifecycle must be supervised so child processes are reaped and shutdown is deterministic. The extra feature will manage each module's process group using process-group operations.
+| Source | Destination | FIFO | Intended information |
+|---|---|---|---|
+| Catalogue | Circulation | `cat2circ` | Book records and availability |
+| Circulation | Catalogue | `circ2cat` | Borrow/return status |
+| Catalogue | Search & Index | `cat2search` | New or updated book records |
+| Search & Index | Catalogue | `search2cat` | Book-ID lookup requests |
 
-The `xv6/` directory is intentionally not populated with an unverified source tree. Use the exact source/version required by the instructor.
+Each member owns the process/thread/signal/synchronization/algorithm implementation within their module directory.
+
+## Current Qt application wiring
+
+The current Qt workflow uses `Catalogue` and `LoanManager` objects directly and routes search through `SearchCoordinator`. The module source trees separately contain process workers, pipe/FIFO helpers, signals, threads, synchronization primitives and tests. This gives a working local GUI path and independently testable OS components, but it is not yet the complete worker-process/FIFO integration described above.
+
+## Process-group feature
+
+The shared `ProcessGroupController` creates child processes and places them in a POSIX process group. The controls demonstrate `setpgid`, `SIGSTOP`, `SIGCONT`, `SIGTERM` and `waitpid`. Stop explicitly resumes the group before sending termination, so stopping a paused group does not leave children stopped. The current controller represents one demonstration group; per-module process-group ownership/control remains to be integrated.

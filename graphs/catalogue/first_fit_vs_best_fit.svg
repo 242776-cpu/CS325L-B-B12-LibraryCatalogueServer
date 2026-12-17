@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef4fa"/></linearGradient></defs>
+<rect width="960" height="620" fill="url(#bg)"/>
+<text x="52" y="52" font-family="Ubuntu,Arial,sans-serif" font-size="25" font-weight="700" fill="#18324f">Memory Allocation: First-Fit vs Best-Fit</text>
+<text x="52" y="80" font-family="Ubuntu,Arial,sans-serif" font-size="13" fill="#718198">External fragmentation calculated from the experiment output</text>
+<rect x="92" y="112" width="826" height="360" rx="9" fill="#ffffff" stroke="#e1e9f2"/>
+<line x1="92" y1="472" x2="918" y2="472" stroke="#e9eef5" stroke-width="1"/>
+<text x="78" y="476" text-anchor="end" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#7a899c">0.00</text>
+<line x1="92" y1="382" x2="918" y2="382" stroke="#e9eef5" stroke-width="1"/>
+<text x="78" y="386" text-anchor="end" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#7a899c">0.27</text>
+<line x1="92" y1="292" x2="918" y2="292" stroke="#e9eef5" stroke-width="1"/>
+<text x="78" y="296" text-anchor="end" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#7a899c">0.55</text>
+<line x1="92" y1="202" x2="918" y2="202" stroke="#e9eef5" stroke-width="1"/>
+<text x="78" y="206" text-anchor="end" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#7a899c">0.82</text>
+<line x1="92" y1="112" x2="918" y2="112" stroke="#e9eef5" stroke-width="1"/>
+<text x="78" y="116" text-anchor="end" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#7a899c">1.10</text>
+<line x1="92" y1="112" x2="92" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="92" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">20</text>
+<line x1="183.778" y1="112" x2="183.778" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="183.778" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">40</text>
+<line x1="275.556" y1="112" x2="275.556" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="275.556" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">60</text>
+<line x1="367.333" y1="112" x2="367.333" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="367.333" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">80</text>
+<line x1="459.111" y1="112" x2="459.111" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="459.111" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">100</text>
+<line x1="550.889" y1="112" x2="550.889" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="550.889" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">120</text>
+<line x1="642.667" y1="112" x2="642.667" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="642.667" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">140</text>
+<line x1="734.444" y1="112" x2="734.444" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="734.444" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">160</text>
+<line x1="826.222" y1="112" x2="826.222" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="826.222" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">180</text>
+<line x1="918" y1="112" x2="918" y2="472" stroke="#f1f4f8" stroke-width="1"/>
+<text x="918" y="497" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="10" fill="#718198">200</text>
+<polyline fill="none" stroke="#167d89" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="92,203.604 183.778,175.295 275.556,165.827 367.333,159.962 459.111,156.837 550.889,154.709 642.667,153.433 734.444,152.126 826.222,151.298 918,150.571 "/>
+<circle cx="92" cy="203.604" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="183.778" cy="175.295" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="275.556" cy="165.827" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="367.333" cy="159.962" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="459.111" cy="156.837" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="550.889" cy="154.709" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="642.667" cy="153.433" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="734.444" cy="152.126" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="826.222" cy="151.298" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<circle cx="918" cy="150.571" r="5" fill="#ffffff" stroke="#167d89" stroke-width="3"/>
+<polyline fill="none" stroke="#345b9a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="92,203.604 183.778,176.069 275.556,166.003 367.333,159.962 459.111,156.837 550.889,154.793 642.667,153.507 734.444,152.126 826.222,151.298 918,150.571 "/>
+<circle cx="92" cy="203.604" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="183.778" cy="176.069" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="275.556" cy="166.003" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="367.333" cy="159.962" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="459.111" cy="156.837" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="550.889" cy="154.793" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="642.667" cy="153.507" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="734.444" cy="152.126" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="826.222" cy="151.298" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<circle cx="918" cy="150.571" r="5" fill="#ffffff" stroke="#345b9a" stroke-width="3"/>
+<text x="505" y="544" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="12" font-weight="600" fill="#52657d">Number of records</text>
+<text x="23" y="292" transform="rotate(-90 23 292)" text-anchor="middle" font-family="Ubuntu,Arial,sans-serif" font-size="12" font-weight="600" fill="#52657d">External fragmentation (lower is better)</text>
+<line x1="92" y1="590" x2="116" y2="590" stroke="#167d89" stroke-width="4" stroke-linecap="round"/>
+<text x="124" y="594" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#4f6077">First-Fit</text>
+<line x1="282" y1="590" x2="306" y2="590" stroke="#345b9a" stroke-width="4" stroke-linecap="round"/>
+<text x="314" y="594" font-family="Ubuntu,Arial,sans-serif" font-size="11" fill="#4f6077">Best-Fit</text>
+</svg>
