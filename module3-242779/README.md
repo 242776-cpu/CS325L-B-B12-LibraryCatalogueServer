@@ -1,7 +1,7 @@
-# Abdullah A4 — LRU vs FIFO Cache Experiment
+# Abdullah A5 — Catalogue/Search GUI Integration
 
-Includes A1–A3 plus bounded thread-safe LRU and FIFO caches, unit tests, and a deterministic experiment that writes `module3-242779/results/lru_vs_fifo.csv`.
+Includes A1–A4 plus `SearchCoordinator`, which refreshes the derived index from Catalogue, uses the async search service and an LRU query-result cache, and can publish a missing-ID lookup request. Updates the main Qt application to use this coordinator.
 
-**Apply after A3.**
+Live `cat2search` consumption, Catalogue-side `search2cat` replies, process-group controls and xv6 `getsyscallcount()` remain separate outstanding work. The instructor-approved xv6 source tree is absent from the uploaded project, so the kernel syscall is not fabricated here.
 
-**Integration note:** The Catalogue-side FIFO reader/reply flow is not yet implemented. Do not claim end-to-end cross-process search.
+**Apply after A4.**
