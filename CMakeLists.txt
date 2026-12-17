@@ -11,8 +11,6 @@ find_package(Qt5 5.12 REQUIRED COMPONENTS Widgets)
 
 include(CTest)
 
-add_subdirectory(app)
-
 # Each module is independently maintained by its assigned member.
 foreach(module_dir IN ITEMS
     module1-242740
@@ -23,5 +21,8 @@ foreach(module_dir IN ITEMS
         add_subdirectory("${module_dir}")
     endif()
 endforeach()
+
+# Add the GUI after the modules so it can link their targets.
+add_subdirectory(app)
 
 message(STATUS "Configured Library Catalogue Server - Group B12")
