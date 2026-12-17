@@ -23,3 +23,4 @@
 #define SYS_sync   22
 #define SYS_getsyscallcount 23
 #define SYS_getzombiecount 24
+#define SYS_setpriority 25

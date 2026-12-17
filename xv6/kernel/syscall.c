@@ -105,6 +105,7 @@ extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
 extern uint64 sys_getsyscallcount(void);
 extern uint64 sys_getzombiecount(void);
+extern uint64 sys_setpriority(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -134,6 +135,7 @@ static uint64 (*syscalls[])(void) = {
   [SYS_sync]    = sys_sync,
   [SYS_getsyscallcount] = sys_getsyscallcount,
   [SYS_getzombiecount] = sys_getzombiecount,
+  [SYS_setpriority] = sys_setpriority,
   // clang-format on
 };
 

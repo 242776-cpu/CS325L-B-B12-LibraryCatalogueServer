@@ -123,3 +123,22 @@ sys_getzombiecount(void)
 {
   return countzombiechildren();
 }
+
+// Set the calling process's scheduling priority (0 to 10).
+// Returns 0 on success and -1 for an invalid priority.
+uint64
+sys_setpriority(void)
+{
+  int priority;
+  struct proc *p = myproc();
+
+  argint(0, &priority);
+  if (priority < 0 || priority > 10)
+    return -1;
+
+  acquire(&p->lock);
+  p->priority = priority;
+  release(&p->lock);
+
+  return 0;
+}

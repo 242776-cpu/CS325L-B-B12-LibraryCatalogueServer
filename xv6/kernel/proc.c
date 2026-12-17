@@ -125,6 +125,7 @@ found:
   p->pid = allocpid();
   p->state = USED;
   p->syscall_count = 0;
+  p->priority = 5;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -165,6 +166,7 @@ freeproc(struct proc *p)
   p->sz = 0;
   p->pid = 0;
   p->syscall_count = 0;
+  p->priority = 5;
   p->name[0] = 0;
   p->chan = 0;
   p->killed = 0;
@@ -276,6 +278,7 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+  np->priority = p->priority;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -431,43 +434,46 @@ void
 scheduler(void)
 {
   struct proc *p;
+  struct proc *best;
   struct cpu *c = mycpu();
 
   c->proc = 0;
   for (;;) {
-    // The most recent process to run may have had interrupts
-    // turned off; enable them to avoid a deadlock if all
-    // processes are waiting. Then turn them back off
-    // to avoid a possible race between an interrupt
-    // and wfi.
     intr_on();
     intr_off();
 
-    int found = 0;
+    best = 0;
+    int best_priority = -1;
+
+    // Find the highest-priority runnable process.
+    // Never hold two process locks at the same time.
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
-
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+      if (p->state == RUNNABLE && p->priority > best_priority) {
+        best = p;
+        best_priority = p->priority;
       }
       release(&p->lock);
     }
-    if (found == 0) {
-      // nothing to run; stop running on this core until an interrupt.
-      asm volatile("wfi");
+
+    int found = 0;
+    if (best != 0) {
+      // Recheck because another CPU may have changed its state.
+      acquire(&best->lock);
+      if (best->state == RUNNABLE) {
+        best->state = RUNNING;
+        c->proc = best;
+        swtch(&c->context, &best->context);
+
+        mycpu()->intena = 0;
+        c->proc = 0;
+        found = 1;
+      }
+      release(&best->lock);
     }
+
+    if (found == 0)
+      asm volatile("wfi");
   }
 }
 

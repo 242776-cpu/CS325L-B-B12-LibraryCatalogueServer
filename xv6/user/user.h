@@ -27,6 +27,7 @@ int uptime(void);
 int sync(void);
 int getsyscallcount(void);
 int getzombiecount(void);
+int setpriority(int);
 
 // ulib.c
 int stat(const char *, struct stat *);

@@ -89,6 +89,7 @@ struct proc {
   int xstate;           // Exit status to be returned to parent's wait
   int pid;              // Process ID
   uint64 syscall_count; // Number of system calls made by this process
+  int priority;          // Scheduling priority: 0 (lowest) to 10 (highest)
 
   // wait_lock must be held when using this:
   struct proc *parent; // Parent process
