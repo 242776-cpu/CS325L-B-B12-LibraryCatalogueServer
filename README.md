@@ -25,4 +25,4 @@ Omit the installer flag if you only need Linux. On low-memory VMs use `JOBS=1 ba
 - Tests & conflicts exports scenario results and plot data. The saved Linux run in docs/live/verification.txt came from Debian 13 with Qt offscreen. QEMU and RISC-V GCC were unavailable there. No kernel pass is claimed.
 - The previous walkthrough and dashboard are available via `bash run.sh --guide` and `bash run.sh --advanced`. LEGACY.md, LEGACY-DEMO.md, older screenshots, standalone CMake examples and historical reports describe earlier versions. Use run.sh for this edition.
 
-Based on the B12 coursework snapshot with the matching team demo. This revision was AI-assisted. Review implementation, course requirements, attribution and disclosure before submitting. Retain upstream licenses.
+
