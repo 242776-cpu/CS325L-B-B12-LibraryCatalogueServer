@@ -1,0 +1,17 @@
+B12   |   Library Catalogue Server   |   Integrated edition
+Extract the whole ZIP on Ubuntu. Inside the B12 folder open Terminal.
+
+First use, including xv6 tools
+  bash scripts/install_ubuntu_deps.sh --xv6
+
+Launch
+  bash run.sh
+
+Check Linux and the Qt interface
+  bash run.sh --test
+
+Check xv6 separately
+  bash run.sh --kernel
+
+The desktop starts with four samples. Closing the app clears the session.
+Use README.md for setup and TEAM-DEMO.md for the presentation.

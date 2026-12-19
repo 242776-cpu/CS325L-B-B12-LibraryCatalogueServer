@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build-headless}"
-JOBS="${JOBS:-$(nproc)}"
+JOBS="${JOBS:-2}"
 
 # The supplied backup may contain a CMake cache made at a different absolute
 # path. Remove only that stale build directory, never source or Git history.

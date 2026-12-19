@@ -1,0 +1,180 @@
+diff --git a/Makefile b/Makefile
+index be71efa..4f44054 100644
+--- a/Makefile
++++ b/Makefile
+@@ -151,6 +151,7 @@ UPROGS=\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+ 	$U/_sync\
++	$U/_scount\
+ 	$U/_zcount\
+ 	$U/_prtest\
+ 
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 977837f..531d6d4 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -125,6 +125,7 @@ found:
+   p->pid = allocpid();
+   p->state = USED;
+   p->zombie_children = 0;
++  p->syscall_count = 0;
+   p->priority = 5;
+ 
+   // Allocate a trapframe page.
+@@ -166,6 +167,7 @@ freeproc(struct proc *p)
+   p->sz = 0;
+   p->pid = 0;
+   p->zombie_children = 0;
++  p->syscall_count = 0;
+   p->priority = 5;
+   p->name[0] = 0;
+   p->chan = 0;
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 78fcb19..d66d4ff 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -88,6 +88,7 @@ struct proc {
+   int killed;           // If non-zero, have been killed
+   int xstate;           // Exit status to be returned to parent's wait
+   int pid;              // Process ID
++  uint64 syscall_count; // Number of system calls made by this process
+   int priority;          // Scheduling priority: 0 (lowest) to 10 (highest)
+ 
+   // wait_lock protects both the parent pointer and the zombie count.
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 844beff..938e38b 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -103,6 +103,7 @@ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
+ extern uint64 sys_sync(void);
++extern uint64 sys_getsyscallcount(void);
+ extern uint64 sys_getzombiecount(void);
+ extern uint64 sys_setpriority(void);
+ 
+@@ -132,6 +133,7 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
+   [SYS_sync]    = sys_sync,
++  [SYS_getsyscallcount] = sys_getsyscallcount,
+   [SYS_getzombiecount] = sys_getzombiecount,
+   [SYS_setpriority] = sys_setpriority,
+   // clang-format on
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 38035d8..a8fe8ca 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -21,5 +21,6 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++#define SYS_getsyscallcount 23
+ #define SYS_getzombiecount 24
+ #define SYS_setpriority 25
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index 0d842b6..6e41dc6 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -111,6 +111,12 @@ sys_uptime(void)
+   return xticks;
+ }
+ 
++uint64
++sys_getsyscallcount(void)
++{
++  return myproc()->syscall_count;
++}
++
+ // Count zombie children belonging to the calling process.
+ uint64
+ sys_getzombiecount(void)
+diff --git a/kernel/trap.c b/kernel/trap.c
+index 00e99bc..de8e2f7 100644
+--- a/kernel/trap.c
++++ b/kernel/trap.c
+@@ -65,6 +65,7 @@ usertrap(void)
+     // so enable only now that we're done with those registers.
+     intr_on();
+ 
++    p->syscall_count++;
+     syscall();
+   } else if ((which_dev = devintr()) != 0) {
+     // ok
+diff --git a/user/scount.c b/user/scount.c
+new file mode 100644
+index 0000000..afbfa36
+--- /dev/null
++++ b/user/scount.c
+@@ -0,0 +1,47 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int first;
++  int second;
++  int pid;
++  int status = -1;
++
++  first = getsyscallcount();
++  second = getsyscallcount();
++
++  if (second != first + 1) {
++    printf("FAIL: counter did not increase by one (first=%d second=%d)\n",
++           first, second);
++    exit(1);
++  }
++
++  pid = fork();
++  if (pid < 0) {
++    printf("FAIL: fork failed\n");
++    exit(1);
++  }
++
++  if (pid == 0) {
++    int child_count = getsyscallcount();
++    if (child_count != 1) {
++      printf("FAIL: child counter should start independently (got %d)\n",
++             child_count);
++      exit(1);
++    }
++    printf("Child counter starts independently: PASS\n");
++    exit(0);
++  }
++
++  if (wait(&status) != pid || status != 0) {
++    printf("FAIL: child test failed or was not reaped\n");
++    exit(1);
++  }
++
++  printf("Counter increments correctly: PASS\n");
++  printf("Per-process syscall counting: PASS\n");
++  exit(0);
++}
+diff --git a/user/user.h b/user/user.h
+index 99be31c..7110f13 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,6 +25,7 @@ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+ int sync(void);
++int getsyscallcount(void);
+ int getzombiecount(void);
+ int setpriority(int);
+ 
+diff --git a/user/usys.pl b/user/usys.pl
+index 013203b..54fc53d 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -43,5 +43,6 @@ entry("sbrk");
+ entry("pause");
+ entry("uptime");
+ entry("sync");
++entry("getsyscallcount");
+ entry("getzombiecount");
+ entry("setpriority");

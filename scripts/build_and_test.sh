@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
-JOBS="${JOBS:-$(nproc)}"
+JOBS="${JOBS:-2}"
 
 # The supplied backup may contain a CMake cache made at a different absolute
 # path. Remove only that stale build directory, never source or Git history.
@@ -27,3 +27,4 @@ ctest --test-dir "$BUILD_DIR" --output-on-failure
 
 echo
 echo "Build and tests completed. Launch with: ./scripts/run_app.sh"
+bash "$ROOT/run.sh" --test

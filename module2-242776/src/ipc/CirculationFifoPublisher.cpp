@@ -1,3 +1,4 @@
+#include "../../../common/include/ipc/SafeWrite.h"
 #include "CirculationFifoPublisher.h"
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -18,7 +19,7 @@ bool CirculationFifoPublisher::publish(const std::string& path, const std::strin
     std::string message=line+"\n";
     std::size_t sent=0;
     while(sent<message.size()) {
-        ssize_t n=write(fd,message.data()+sent,message.size()-sent);
+        ssize_t n=b12Write(fd,message.data()+sent,message.size()-sent);
         if(n<0 && errno==EINTR) continue;
         if(n<=0) { close(fd); return false; }
         sent+=static_cast<std::size_t>(n);

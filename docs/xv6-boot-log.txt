@@ -1,0 +1,18 @@
+xv6 kernel is booting
+init: starting sh
+$prtest
+Setting valid priority: PASS
+Child priority update: PASS
+Priority 9 before priority 1: PASS
+Rejecting invalid priorities: PASS
+Restoring default priority: PASS
+$zcount
+ Zombie child detected: PASS
+Zombie count decreases after wait: PASS
+Zombie count is per-parent: PASS
+$scount
+ Child counter starts independently: PASS
+Counter increments correctly: PASS
+Per-process syscall counting: PASS
+$All three xv6 programs passed
+Captured: 2026-12-19 QEMU QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)

@@ -1,0 +1,13 @@
+PASS Catalogue & index Add, custom-stack update, lookup and deletion confirmed
+PASS Duplicate book ID Duplicate rejected and original preserved
+PASS Two borrowers Alice won, second borrower and deletion blocked. All four FIFOs acknowledged
+PASS Invalid returns Wrong and inactive loans rejected, detached return succeeded
+PASS Empty search Blank query rejected with a clear error
+PASS Signal delivery SIGALRM refreshed the index and SIGUSR1 triggered loan checks
+PASS Semaphore limit 8 threads competed for 2 permits. Peak inside the critical section = 2
+PASS Process controls Three PGIDs paused, resumed, stopped while paused and restored
+PASS Kill & reap Killed catalogue child reaped. Snapshot restored
+PASS Disconnect FIFO Failed edit rolled back, retry succeeded and mid-write EPIPE survived
+PASS SIGINT cleanup SIGINT stopped all three workers and removed their FIFO directory
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS  Qt actions, records, race, signals, process controls, 11 scenarios and four charts

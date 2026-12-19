@@ -12,6 +12,7 @@ struct Loan {
 enum class LoanResult { Success, InvalidInput, AlreadyBorrowed, NotFound };
 class LoanManager {
 public:
+    std::vector<std::string> trace; // read only after all race threads join
     LoanResult borrowBook(const std::string& bookId, const std::string& borrowerId);
     LoanResult returnBook(const std::string& bookId, const std::string& borrowerId);
     std::vector<Loan> getLoans() const;

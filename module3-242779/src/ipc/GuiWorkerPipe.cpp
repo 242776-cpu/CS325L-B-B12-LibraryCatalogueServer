@@ -1,3 +1,4 @@
+#include "../../../common/include/ipc/SafeWrite.h"
 #include "ipc/GuiWorkerPipe.h"
 
 #include <cerrno>
@@ -12,7 +13,7 @@ bool writeAll(int fd, const std::string& text)
 {
     std::size_t offset = 0;
     while (offset < text.size()) {
-        const auto count = write(fd, text.data() + offset, text.size() - offset);
+        const auto count = b12Write(fd, text.data() + offset, text.size() - offset);
         if (count < 0 && errno == EINTR) continue;
         if (count <= 0) return false;
         offset += static_cast<std::size_t>(count);

@@ -1,24 +1,18 @@
-.PHONY: configure build test run graphs headless-test clean
-BUILD_DIR ?= build
-BUILD_JOBS ?= $(shell nproc)
-
-configure:
-	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DB12_BUILD_GUI=ON
-
-build: configure
-	cmake --build $(BUILD_DIR) --parallel $(BUILD_JOBS)
-
-test: build
-	ctest --test-dir $(BUILD_DIR) --output-on-failure
-
-run: build
-	./$(BUILD_DIR)/app/library_catalogue_app
-
-graphs: build
-	cmake --build $(BUILD_DIR) --target generate_experiment_graphs --parallel $(BUILD_JOBS)
-
+.PHONY: all build run test graphs xv6-test components headless-test clean
+all: build
+build:
+	$(MAKE) -f lab/build.mk
+run:
+	bash run.sh
+test:
+	bash run.sh --test
+graphs:
+	bash run.sh --graphs
+xv6-test:
+	bash run.sh --kernel
+components:
+	bash scripts/build_and_test.sh
 headless-test:
-	BUILD_DIR=build-headless ./scripts/test_headless.sh
-
+	bash scripts/test_headless.sh
 clean:
-	rm -rf build build-headless build-ci
+	rm -rf .lab-bin build build-headless

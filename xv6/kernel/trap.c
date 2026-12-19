@@ -65,6 +65,7 @@ usertrap(void)
     // so enable only now that we're done with those registers.
     intr_on();
 
+    p->syscall_count++;
     syscall();
   } else if ((which_dev = devintr()) != 0) {
     // ok

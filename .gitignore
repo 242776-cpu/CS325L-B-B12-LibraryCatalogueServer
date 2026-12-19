@@ -34,3 +34,8 @@ xv6.img
 .DS_Store
 .vscode/
 .idea/
+.lab-bin/
+__pycache__/
+*.pyc
+!lab/ui_test.py
+build-cpp/

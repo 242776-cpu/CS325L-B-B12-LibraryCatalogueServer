@@ -278,8 +278,8 @@ int main(int argc, char **argv)
     ok &= graphFromCsv(cacheCsv, graphs / "search/lru_vs_fifo.svg",
                        "Search Cache: LRU vs FIFO",
                        "Hit rate measured from the recorded cache workload",
-                       "Cache policy", "Cache hit rate (%)",
-                       "policy", {{"Hit rate", "hit_rate"}}, true);
+                       "Cache size", "Cache hit rate (%)",
+                       "capacity", {{"LRU", "lru_rate"}, {"FIFO", "fifo_rate"}}, true);
     ok &= graphFromCsv(processGroupCsv, graphs / "extra-feature/process_group_shutdown.svg",
                        "Process-Group Shutdown Performance",
                        "Shutdown duration recorded for the tested worker-group sizes",

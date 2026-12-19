@@ -1,0 +1,505 @@
+diff --git a/Makefile b/Makefile
+index a26f3db..4f44054 100644
+--- a/Makefile
++++ b/Makefile
+@@ -151,6 +151,9 @@ UPROGS=\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+ 	$U/_sync\
++	$U/_scount\
++	$U/_zcount\
++	$U/_prtest\
+ 
+ fs.img: mkfs/mkfs README $(UPROGS)
+ 	mkfs/mkfs fs.img README $(UPROGS)
+diff --git a/kernel/defs.h b/kernel/defs.h
+index 0ae6896..86483e2 100644
+--- a/kernel/defs.h
++++ b/kernel/defs.h
+@@ -98,6 +98,7 @@ void            sleep_prepare(void*);
+ void            sleep(void);
+ void            userinit(void);
+ int             kwait(uint64);
++int             countzombiechildren(void);
+ void            wakeup(void*);
+ void            yield(void);
+ int             either_copyout(int user_dst, uint64 dst, void *src, uint64 len);
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 31f23a3..531d6d4 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -124,6 +124,9 @@ allocproc(void)
+ found:
+   p->pid = allocpid();
+   p->state = USED;
++  p->zombie_children = 0;
++  p->syscall_count = 0;
++  p->priority = 5;
+ 
+   // Allocate a trapframe page.
+   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
+@@ -163,6 +166,9 @@ freeproc(struct proc *p)
+   p->pagetable = 0;
+   p->sz = 0;
+   p->pid = 0;
++  p->zombie_children = 0;
++  p->syscall_count = 0;
++  p->priority = 5;
+   p->name[0] = 0;
+   p->chan = 0;
+   p->killed = 0;
+@@ -274,6 +280,7 @@ kfork(void)
+     return -1;
+   }
+   np->sz = p->sz;
++  np->priority = p->priority;
+ 
+   // copy saved user registers.
+   *(np->trapframe) = *(p->trapframe);
+@@ -346,6 +353,9 @@ kexit(int status)
+ 
+   acquire(&wait_lock);
+ 
++  // Transfer already exited children as well as the parent links.
++  initproc->zombie_children += p->zombie_children;
++  p->zombie_children = 0;
+   // Give any children to init.
+   reparent(p);
+ 
+@@ -356,6 +366,7 @@ kexit(int status)
+ 
+   p->xstate = status;
+   p->state = ZOMBIE;
++  p->parent->zombie_children++;
+ 
+   release(&wait_lock);
+ 
+@@ -394,6 +405,7 @@ kwait(uint64 addr)
+             release(&wait_lock);
+             return -1;
+           }
++          p->zombie_children--;
+           pp->parent = 0;
+           freeproc(pp);
+           release(&pp->lock);
+@@ -429,43 +441,46 @@ void
+ scheduler(void)
+ {
+   struct proc *p;
++  struct proc *best;
+   struct cpu *c = mycpu();
+ 
+   c->proc = 0;
+   for (;;) {
+-    // The most recent process to run may have had interrupts
+-    // turned off; enable them to avoid a deadlock if all
+-    // processes are waiting. Then turn them back off
+-    // to avoid a possible race between an interrupt
+-    // and wfi.
+     intr_on();
+     intr_off();
+ 
+-    int found = 0;
++    best = 0;
++    int best_priority = -1;
++
++    // Find the highest-priority runnable process.
++    // Never hold two process locks at the same time.
+     for (p = proc; p < &proc[NPROC]; p++) {
+       acquire(&p->lock);
+-      if (p->state == RUNNABLE) {
+-        // Switch to chosen process.  It is the process's job
+-        // to release its lock and then reacquire it
+-        // before jumping back to us.
+-        p->state = RUNNING;
+-        c->proc = p;
+-        swtch(&c->context, &p->context);
+-
+-        // Don't re-enable interrupts on release.
+-        mycpu()->intena = 0;
++      if (p->state == RUNNABLE && p->priority > best_priority) {
++        best = p;
++        best_priority = p->priority;
++      }
++      release(&p->lock);
++    }
++
++    int found = 0;
++    if (best != 0) {
++      // Recheck because another CPU may have changed its state.
++      acquire(&best->lock);
++      if (best->state == RUNNABLE) {
++        best->state = RUNNING;
++        c->proc = best;
++        swtch(&c->context, &best->context);
+ 
+-        // Process is done running for now.
+-        // It should have changed its p->state before coming back.
++        mycpu()->intena = 0;
+         c->proc = 0;
+         found = 1;
+       }
+-      release(&p->lock);
++      release(&best->lock);
+     }
+-    if (found == 0) {
+-      // nothing to run; stop running on this core until an interrupt.
++
++    if (found == 0)
+       asm volatile("wfi");
+-    }
+   }
+ }
+ 
+@@ -701,3 +716,14 @@ procdump(void)
+     printk("\n");
+   }
+ }
++
++// Return the number of zombie children owned by the calling process.
++int
++countzombiechildren(void)
++{
++  struct proc *parent = myproc();
++  acquire(&wait_lock);
++  int count = parent->zombie_children;
++  release(&wait_lock);
++  return count;
++}
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 5603697..d66d4ff 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -88,8 +88,11 @@ struct proc {
+   int killed;           // If non-zero, have been killed
+   int xstate;           // Exit status to be returned to parent's wait
+   int pid;              // Process ID
++  uint64 syscall_count; // Number of system calls made by this process
++  int priority;          // Scheduling priority: 0 (lowest) to 10 (highest)
+ 
+-  // wait_lock must be held when using this:
++  // wait_lock protects both the parent pointer and the zombie count.
++  int zombie_children;
+   struct proc *parent; // Parent process
+ 
+   // these are private to the process, so p->lock need not be held.
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 1800f20..938e38b 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -103,6 +103,9 @@ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
+ extern uint64 sys_sync(void);
++extern uint64 sys_getsyscallcount(void);
++extern uint64 sys_getzombiecount(void);
++extern uint64 sys_setpriority(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+ // to the function that handles the system call.
+@@ -130,6 +133,9 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
+   [SYS_sync]    = sys_sync,
++  [SYS_getsyscallcount] = sys_getsyscallcount,
++  [SYS_getzombiecount] = sys_getzombiecount,
++  [SYS_setpriority] = sys_setpriority,
+   // clang-format on
+ };
+ 
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 5a4a39f..a8fe8ca 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -21,3 +21,6 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++#define SYS_getsyscallcount 23
++#define SYS_getzombiecount 24
++#define SYS_setpriority 25
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index cd25557..6e41dc6 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -110,3 +110,35 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++uint64
++sys_getsyscallcount(void)
++{
++  return myproc()->syscall_count;
++}
++
++// Count zombie children belonging to the calling process.
++uint64
++sys_getzombiecount(void)
++{
++  return countzombiechildren();
++}
++
++// Set the calling process's scheduling priority (0 to 10).
++// Returns 0 on success and -1 for an invalid priority.
++uint64
++sys_setpriority(void)
++{
++  int priority;
++  struct proc *p = myproc();
++
++  argint(0, &priority);
++  if (priority < 0 || priority > 10)
++    return -1;
++
++  acquire(&p->lock);
++  p->priority = priority;
++  release(&p->lock);
++
++  return 0;
++}
+diff --git a/kernel/trap.c b/kernel/trap.c
+index 00e99bc..de8e2f7 100644
+--- a/kernel/trap.c
++++ b/kernel/trap.c
+@@ -65,6 +65,7 @@ usertrap(void)
+     // so enable only now that we're done with those registers.
+     intr_on();
+ 
++    p->syscall_count++;
+     syscall();
+   } else if ((which_dev = devintr()) != 0) {
+     // ok
+diff --git a/user/prtest.c b/user/prtest.c
+new file mode 100644
+index 0000000..8f9ce7e
+--- /dev/null
++++ b/user/prtest.c
+@@ -0,0 +1,89 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++// Single CPU. Children announce their priority, then wait on a shared gate.
++// One two-byte write makes both runnable before the parent blocks.
++static int
++dispatch_order(void)
++{
++  int gate[2], out[2];
++  char ch;
++  if(pipe(gate) < 0 || pipe(out) < 0)
++    return -1;
++  for(int i=0; i<2; i++){
++    int pid=fork();
++    if(pid<0) return -1;
++    if(pid==0){
++      close(gate[1]);
++      close(out[0]);
++      if(setpriority(i ? 9 : 1)<0) exit(1);
++      write(out[1], "R", 1);
++      if(read(gate[0], &ch, 1)!=1) exit(1);
++      write(out[1], i ? "H" : "L", 1);
++      exit(0);
++    }
++  }
++  close(gate[0]);
++  close(out[1]);
++  for(int i=0;i<2;i++)
++    if(read(out[0], &ch, 1)!=1 || ch!='R') return -1;
++  if(write(gate[1], "go", 2)!=2) return -1;
++  char first, second;
++  if(read(out[0], &first, 1)!=1 || read(out[0], &second, 1)!=1) return -1;
++  wait(0);
++  wait(0);
++  close(gate[1]);
++  close(out[0]);
++  return first=='H' && second=='L' ? 0 : -1;
++}
++
++int
++main(void)
++{
++  int pid;
++
++  printf("Testing setpriority syscall...\n");
++
++  if (setpriority(8) != 0) {
++    printf("Setting valid priority: FAIL\n");
++    exit(1);
++  }
++  printf("Setting valid priority: PASS\n");
++
++  pid = fork();
++  if (pid < 0) {
++    printf("Fork: FAIL\n");
++    exit(1);
++  }
++
++  if (pid == 0) {
++    if (setpriority(10) != 0) {
++      printf("Child priority update: FAIL\n");
++      exit(1);
++    }
++    printf("Child priority update: PASS\n");
++    exit(0);
++  }
++
++  int status;
++  if(wait(&status)!=pid || status!=0 || dispatch_order()!=0){
++    printf("Priority dispatch: FAIL (run with CPUS=1)\n");
++    exit(1);
++  }
++  printf("Priority 9 before priority 1: PASS\n");
++
++  if (setpriority(11) != -1 || setpriority(-1) != -1) {
++    printf("Rejecting invalid priorities: FAIL\n");
++    exit(1);
++  }
++  printf("Rejecting invalid priorities: PASS\n");
++
++  if (setpriority(5) != 0) {
++    printf("Restoring default priority: FAIL\n");
++    exit(1);
++  }
++  printf("Restoring default priority: PASS\n");
++
++  exit(0);
++}
+diff --git a/user/scount.c b/user/scount.c
+new file mode 100644
+index 0000000..afbfa36
+--- /dev/null
++++ b/user/scount.c
+@@ -0,0 +1,47 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int first;
++  int second;
++  int pid;
++  int status = -1;
++
++  first = getsyscallcount();
++  second = getsyscallcount();
++
++  if (second != first + 1) {
++    printf("FAIL: counter did not increase by one (first=%d second=%d)\n",
++           first, second);
++    exit(1);
++  }
++
++  pid = fork();
++  if (pid < 0) {
++    printf("FAIL: fork failed\n");
++    exit(1);
++  }
++
++  if (pid == 0) {
++    int child_count = getsyscallcount();
++    if (child_count != 1) {
++      printf("FAIL: child counter should start independently (got %d)\n",
++             child_count);
++      exit(1);
++    }
++    printf("Child counter starts independently: PASS\n");
++    exit(0);
++  }
++
++  if (wait(&status) != pid || status != 0) {
++    printf("FAIL: child test failed or was not reaped\n");
++    exit(1);
++  }
++
++  printf("Counter increments correctly: PASS\n");
++  printf("Per-process syscall counting: PASS\n");
++  exit(0);
++}
+diff --git a/user/user.h b/user/user.h
+index 29aad59..7110f13 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,6 +25,9 @@ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+ int sync(void);
++int getsyscallcount(void);
++int getzombiecount(void);
++int setpriority(int);
+ 
+ // ulib.c
+ int stat(const char *, struct stat *);
+diff --git a/user/usys.pl b/user/usys.pl
+index 4d054e8..54fc53d 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -43,3 +43,6 @@ entry("sbrk");
+ entry("pause");
+ entry("uptime");
+ entry("sync");
++entry("getsyscallcount");
++entry("getzombiecount");
++entry("setpriority");
+diff --git a/user/zcount.c b/user/zcount.c
+new file mode 100644
+index 0000000..b9fd23a
+--- /dev/null
++++ b/user/zcount.c
+@@ -0,0 +1,54 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int baseline;
++  int count;
++  int pid;
++  int status = -1;
++  int tries;
++
++  baseline = getzombiecount();
++
++  pid = fork();
++  if (pid < 0) {
++    printf("FAIL: fork failed\n");
++    exit(1);
++  }
++
++  if (pid == 0)
++    exit(0);
++
++  // Wait briefly for the child to enter ZOMBIE state.
++  count = baseline;
++  for (tries = 0; tries < 100 && count == baseline; tries++) {
++    pause(1);
++    count = getzombiecount();
++  }
++
++  if (count != baseline + 1) {
++    printf("FAIL: expected one additional zombie (baseline=%d count=%d)\n",
++           baseline, count);
++    wait(&status);
++    exit(1);
++  }
++
++  printf("Zombie child detected: PASS\n");
++
++  if (wait(&status) != pid || status != 0) {
++    printf("FAIL: wait did not reap child\n");
++    exit(1);
++  }
++
++  if (getzombiecount() != baseline) {
++    printf("FAIL: zombie count did not return to baseline\n");
++    exit(1);
++  }
++
++  printf("Zombie count decreases after wait: PASS\n");
++  printf("Zombie count is per-parent: PASS\n");
++  exit(0);
++}

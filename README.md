@@ -1,128 +1,28 @@
-# B12 — Library Catalogue Server
+# B12 · Library Catalogue Server
 
-- **Course:** CS-325L Operating Systems Lab
-- **Section:** BSCSev-V-B
-- **Environment:** Ubuntu 22.04 LTS
-- **Implementation:** C++17, Qt 5 Widgets, POSIX/Linux APIs, CMake
-- **xv6:** MIT xv6-RISC-V
+A single Qt desktop runs three Linux workers. The default edition keeps algorithm comparisons beside each library action. See [the live demo](TEAM-DEMO.md).
 
-## Team and module ownership
+## Ubuntu setup
 
-| Member | Registration | Module |
-|---|---:|---|
-| Mubashir Ali | 242740 | Module 1 — Catalogue Server |
-| M. Ammar Kalim | 242776 | Module 2 — Circulation |
-| Abdullah Nasir | 242779 | Module 3 — Search & Index |
-
-## Application overview
-
-The Qt application has four work areas:
-
-1. **Catalogue:** add, update, list and delete book records.
-2. **Circulation:** borrow and return books and review loan status.
-3. **Search & Index:** search by book ID, title or author using the Search module's index/coordinator.
-4. **Process Groups:** start, pause, resume and stop a Linux process group and run its shutdown-time experiment.
-
-The desktop interface includes a project masthead, live summary cards, tab navigation, consistent form controls and readable data tables. The Catalogue tab also has an optional demo-data loader (including one clearly labelled demo loan) to exercise the borrow/return workflow.
-
-## Install dependencies on Ubuntu
-
-From the repository root:
+Extract the complete archive to a writable directory. Open a terminal inside B12 on Ubuntu 24.04. Use the system Python. The installer uses apt and needs internet access and sudo. The application itself runs without sudo.
 
 ```bash
-./scripts/install_ubuntu_deps.sh
+bash scripts/install_ubuntu_deps.sh --xv6
+bash run.sh
 ```
 
-The script installs the C++ compiler, CMake, Git and Qt 5 development packages. The xv6 part additionally needs a RISC-V cross-toolchain and QEMU. The included xv6 Makefile checks for QEMU 7.2 or newer; Ubuntu 22.04's packaged version may be older. Check the version before the xv6 demonstration.
+Omit the installer flag if you only need Linux. On low-memory VMs use `JOBS=1 bash run.sh`. Use `bash run.sh --test` for offscreen GUI and worker tests. Use `bash run.sh --cpp` for the C++ / Qt 5 edition (the same three modules linked in-process, with the process-group feature and clean SIGINT/SIGTERM shutdown). Use `bash run.sh --kernel` for the separate single-CPU QEMU boot. The kernel command requires QEMU 7.2+ and RISC-V GCC. Inspect the serial output before reporting a kernel pass.
 
-## Build and test the desktop project
+## Session and design
 
-```bash
-./scripts/build_and_test.sh
-```
+- Start with four books. IDs are case-sensitive. Fields are printable and limited to 180 UTF-8 bytes. Limit 100 books, one copy per ID. The app holds books and loans in memory. Restarting a worker restores acknowledged state. Closing the window clears the session. Export logs or results before closing.
+- lab/live.py owns the integrated UI. lab/runtime.py supervises the three instances of the C++ executable built from lab/worker.cpp. Anonymous pipes carry commands and four named FIFOs carry worker updates. The live code reuses the catalogue, circulation and search classes in the three module directories.
+- lab/policies.py implements application-level policies. The view reads the selected packed byte pool. Both pools receive each successful record mutation once, starting with identical blocks of 512, 96, 160, 64, 128 and 256 bytes. When no hole fits, a pool grows by a 1024-byte block. Freed adjacent space coalesces inside its block. Fragmentation is 100 × (1 − largest hole / total free bytes). The plot keeps the current growth path and replaces the point at a repeated count. The C++ server maintains its own authoritative vector. These policies do not control Linux physical memory.
+- Borrow dispatch controls real request order. A batch is ready together. FCFS uses row order. Priority uses descending rank, breaking ties by row. Wait estimates sum prior service units, including rejected attempts. Each plotted point uses the first N rows. Only the selected order issues requests. The mutex race runs separately with a shared start gate, two live semaphore permits and acquisition tracing at the loan mutex.
+- Search has two warm caches at every capacity from 1 to 8, all observing the same query stream. The selected cache serves hits. Misses call the C++ search worker. Keys include the field and trimmed query with exact casing. Cached IDs use current loan status. Catalogue writes and explicit refresh clear the cache. Direct FIFO lookups bypass it.
+- Each worker has its own process group. Stop all sends a stop to each group and collects its worker. The timing experiment measures fresh multi-worker groups separately. Test limits uses a separate configurable semaphore.
+- Requirement map: M1 fork/exec/waitpid, M2 pipe + FIFO, M3 SIGCHLD / SIGUSR1 / SIGALRM, M4 pthread attributes (stack size in Module 1, detach state in Modules 2 and 3), M5 semaphore + mutex per module, M6 First/Best-fit, FCFS/Priority, LRU/FIFO. `ctest` runs 17 C++ tests.
+- Tests & conflicts exports scenario results and plot data. The saved Linux run in docs/live/verification.txt came from Debian 13 with Qt offscreen. QEMU and RISC-V GCC were unavailable there. No kernel pass is claimed.
+- The previous walkthrough and dashboard are available via `bash run.sh --guide` and `bash run.sh --advanced`. LEGACY.md, LEGACY-DEMO.md, older screenshots, standalone CMake examples and historical reports describe earlier versions. Use run.sh for this edition.
 
-This configures CMake with the GUI enabled, builds the application and module/test targets, then runs the CTest suite. The expected test count in this package is 17.
-
-Launch the GUI:
-
-```bash
-./scripts/run_app.sh
-```
-
-Or use the Makefile:
-
-```bash
-make test
-make run
-```
-
-## Run without Qt (headless test mode)
-
-This is useful on machines where Qt 5 is not installed. It builds and tests the C++ modules, process-group controller and experiment utilities, but it does **not** build or launch the desktop UI.
-
-```bash
-./scripts/test_headless.sh
-```
-
-## Re-run all experiments and regenerate the graphs
-
-```bash
-./scripts/generate_graphs.sh
-```
-
-The target runs the C++ experiment programs and reads their generated CSV output to create four SVG charts:
-
-- `graphs/catalogue/first_fit_vs_best_fit.svg`
-- `graphs/circulation/fcfs_vs_priority.svg`
-- `graphs/search/lru_vs_fifo.svg`
-- `graphs/extra-feature/process_group_shutdown.svg`
-
-The source data is retained in the relevant module `results/` directory or `graphs/`/`extra-feature/` directory. The graph generator does not fabricate measurements; it reads the CSV files written by the experiment executables.
-
-## xv6 build and run
-
-The xv6 source is under `xv6/`. Once the RISC-V toolchain and a compatible QEMU are installed:
-
-```bash
-cd xv6
-make clean
-make qemu
-```
-
-At the xv6 shell, run the test programs prepared for the three calls:
-
-```text
-scount
-zcount
-prtest
-```
-
-The syscall patch files must be generated and checked against a clean xv6 baseline before final submission; see `docs/xv6-patches.md`.
-
-## Important implementation and verification notes
-
-This repository preserves three substantial module implementations and their unit/integration-style tests. The process helpers, pipes, named-FIFO publishers, signal handlers, thread/synchronization components and algorithms are present in the module source trees.
-
-**Do not confuse component tests with full end-to-end integration.** In the current Qt desktop workflow, Catalogue and Circulation operations are performed through in-process C++ objects, and Search is connected through the in-process `SearchCoordinator`. The four named FIFO paths in the project specification are not yet demonstrated as a complete, live request/reply path between separately running module processes. The GUI's process-group panel currently controls a dedicated demonstration worker group, not one independently supervised group for each actual module. These are remaining requirements to close and verify before representing the package as submission-complete.
-
-The application currently keeps its sample catalogue and loan state in memory for the running session; it does not provide database/file persistence.
-
-## Repository layout
-
-```text
-app/                       Shared Qt desktop application
-module1-242740/             Catalogue Server
-module2-242776/             Circulation
-module3-242779/             Search & Index
-extra-feature/              Process groups, tests and C++ graph generator
-xv6/                         MIT xv6-RISC-V source and syscall work
-graphs/                      CSV experiment data and SVG charts
-patches/                     xv6 patch submission directory
-scripts/                     Ubuntu build, test, run and graph scripts
-docs/                        Architecture and submission notes
-report/                      Final report output directory
-```
-
-## Git contribution and submission integrity
-
-Keep each module's changes committed by its actual owner, with the correct Git identity. Do not fabricate commit dates/authors, rewrite pushed history, force-push, or squash the existing shared history. The instructor's project instructions require a final tag, matching repository ZIP (including `.git`), commit hash and PDF report; create these only after the integrated build and demo checks have passed.
+Based on the B12 coursework snapshot with the matching team demo. This revision was AI-assisted. Review implementation, course requirements, attribution and disclosure before submitting. Retain upstream licenses.

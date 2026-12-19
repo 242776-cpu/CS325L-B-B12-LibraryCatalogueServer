@@ -1,3 +1,4 @@
+#include "../../../common/include/ipc/SafeWrite.h"
 #include "ipc/CatalogueLookupPublisher.h"
 #include "ipc/NdjsonFramer.h"
 #include "ipc/Protocol.h"
@@ -15,7 +16,7 @@ bool writeAll(int fd, const std::string& data)
 {
     std::size_t offset = 0;
     while (offset < data.size()) {
-        const ssize_t written = write(fd, data.data() + offset, data.size() - offset);
+        const ssize_t written = b12Write(fd, data.data() + offset, data.size() - offset);
         if (written < 0 && errno == EINTR) continue;
         if (written <= 0) return false;
         offset += static_cast<std::size_t>(written);

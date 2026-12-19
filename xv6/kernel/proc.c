@@ -124,6 +124,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->zombie_children = 0;
   p->syscall_count = 0;
   p->priority = 5;
 
@@ -165,6 +166,7 @@ freeproc(struct proc *p)
   p->pagetable = 0;
   p->sz = 0;
   p->pid = 0;
+  p->zombie_children = 0;
   p->syscall_count = 0;
   p->priority = 5;
   p->name[0] = 0;
@@ -351,6 +353,9 @@ kexit(int status)
 
   acquire(&wait_lock);
 
+  // Transfer already exited children as well as the parent links.
+  initproc->zombie_children += p->zombie_children;
+  p->zombie_children = 0;
   // Give any children to init.
   reparent(p);
 
@@ -361,6 +366,7 @@ kexit(int status)
 
   p->xstate = status;
   p->state = ZOMBIE;
+  p->parent->zombie_children++;
 
   release(&wait_lock);
 
@@ -399,6 +405,7 @@ kwait(uint64 addr)
             release(&wait_lock);
             return -1;
           }
+          p->zombie_children--;
           pp->parent = 0;
           freeproc(pp);
           release(&pp->lock);
@@ -715,19 +722,8 @@ int
 countzombiechildren(void)
 {
   struct proc *parent = myproc();
-  struct proc *child;
-  int count = 0;
-
   acquire(&wait_lock);
-  for (child = proc; child < &proc[NPROC]; child++) {
-    if (child->parent == parent) {
-      acquire(&child->lock);
-      if (child->parent == parent && child->state == ZOMBIE)
-        count++;
-      release(&child->lock);
-    }
-  }
+  int count = parent->zombie_children;
   release(&wait_lock);
-
   return count;
 }

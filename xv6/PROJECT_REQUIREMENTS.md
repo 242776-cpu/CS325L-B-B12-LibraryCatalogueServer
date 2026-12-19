@@ -1,8 +1,9 @@
-# xv6 source placeholder
+# xv6 patch series
 
-Place the exact xv6 source tree specified or supplied by the instructor in this directory. Before editing, record the upstream/source identity and commit the untouched tree as required by the instructor. Do not download an arbitrary xv6 variant without confirming it matches the lab's expected source.
+Baseline MIT xv6-riscv fa2ddcb7ca87a77af579380a6eafd5aff163b44f. Apply 01, 02 and 03 in order only to a separate, clean baseline. The bundled xv6 tree is already patched. Paths are relative to the xv6 repository root.
 
-Required group syscalls:
-- `setpriority()` and priority scheduler change (Member 1).
-- `getzombiecount()` and zombie child counting (Member 2).
-- `getsyscallcount()` and per-process syscall counting (Member 3).
+1. setpriority accepts 0–10 with higher numbers selected first. The child inherits the parent's priority. prtest gates two children and checks the higher priority runs first on one CPU. Strict priority can starve lower-priority work.
+2. getzombiecount reads a parent counter maintained under wait_lock at kexit, successful kwait and reparenting. zcount checks an increase and a decrease.
+3. getsyscallcount returns the per-process counter incremented at user ecall trap entry, including the counting call itself. scount checks increment and child independence.
+
+Each patch passed git apply --check in sequence. Applying the series reproduced all 14 compared kernel, user and build files byte for byte.

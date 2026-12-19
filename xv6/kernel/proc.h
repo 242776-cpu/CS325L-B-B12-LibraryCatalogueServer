@@ -91,7 +91,8 @@ struct proc {
   uint64 syscall_count; // Number of system calls made by this process
   int priority;          // Scheduling priority: 0 (lowest) to 10 (highest)
 
-  // wait_lock must be held when using this:
+  // wait_lock protects both the parent pointer and the zombie count.
+  int zombie_children;
   struct proc *parent; // Parent process
 
   // these are private to the process, so p->lock need not be held.

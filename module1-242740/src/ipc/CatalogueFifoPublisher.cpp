@@ -1,3 +1,4 @@
+#include "../../../common/include/ipc/SafeWrite.h"
 #include "ipc/CatalogueFifoPublisher.h"
 
 #include <cerrno>
@@ -22,7 +23,7 @@ bool writeAll(int fd, const std::string& value)
 {
     std::size_t offset = 0;
     while (offset < value.size()) {
-        const ssize_t count = write(fd, value.data() + offset, value.size() - offset);
+        const ssize_t count = b12Write(fd, value.data() + offset, value.size() - offset);
         if (count < 0) {
             if (errno == EINTR) continue;
             return false;

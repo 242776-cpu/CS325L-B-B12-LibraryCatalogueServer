@@ -82,7 +82,7 @@ bool Catalogue::findBook(const std::string& id, Book& result) const
     if (id.empty()) {
         return false;
     }
-// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.// Lock the catalogue so concurrent threads cannot modify it at the same time.
+    // Guard the record scan against concurrent edits.
     std::lock_guard<std::mutex> lock(mutex_);
 
     const auto existing = std::find_if(

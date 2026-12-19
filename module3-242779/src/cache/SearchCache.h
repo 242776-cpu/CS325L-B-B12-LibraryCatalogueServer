@@ -72,6 +72,12 @@ public:
         entries_.clear(); order_.clear(); stats_ = {};
     }
 
+    // A locked snapshot lets the teaching view show the next eviction.
+    std::list<Key> orderSnapshot() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return order_;
+    }
+
     CacheStats stats() const
     {
         std::lock_guard<std::mutex> lock(mutex_);

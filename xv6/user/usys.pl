@@ -45,4 +45,4 @@ entry("uptime");
 entry("sync");
 entry("getsyscallcount");
 entry("getzombiecount");
-entry("setpriority");\n
+entry("setpriority");
