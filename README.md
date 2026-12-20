@@ -1,28 +1,147 @@
-# B12 · Library Catalogue Server
+# B12 – Library Catalogue Server
 
-A single Qt desktop runs three Linux workers. The default edition keeps algorithm comparisons beside each library action. See [the live demo](TEAM-DEMO.md).
+A Linux-based Library Catalogue Server developed for the **CS325L Operating Systems** course. The project brings together three modules through a shared application interface and demonstrates core operating-system concepts, including process management, inter-process communication, signals, multithreading, synchronization, scheduling, memory allocation, and caching.
 
-## Ubuntu setup
+## Project Overview
 
-Extract the complete archive to a writable directory. Open a terminal inside B12 on Ubuntu 24.04. Use the system Python. The installer uses apt and needs internet access and sudo. The application itself runs without sudo.
+The system provides a unified interface for managing library records and performing circulation and search operations.
+
+Main features include:
+
+- **Catalogue Management:** Add, update, delete, view, and manage book records.
+- **Circulation Management:** Borrow and return books and manage loan records.
+- **Search and Indexing:** Search catalogue records and maintain the search index.
+- **Process Group Management:** Control worker processes and manage their execution.
+- **Algorithm Comparisons:** Run and visualize memory allocation, scheduling, and cache replacement experiments.
+- **xv6 Extensions:** Demonstrate additional operating-system functionality through kernel modifications.
+
+## Project Modules
+
+| Module | Team Member | Responsibilities |
+|---|---|---|
+| Module 1 – Catalogue | Mubashir Ali (242740) | Add, update, delete and manage book records |
+| Module 2 – Circulation | M. Ammar Kalim (242776) | Borrow and return books, manage loan records |
+| Module 3 – Search and Index | Abdullah Nasir (242779) | Search catalogue records and maintain the search index |
+
+A shared application interface connects the modules and provides access to their functionality.
+
+## Operating System Concepts
+
+The project demonstrates the following concepts:
+
+- **Process Management:** Process creation, execution, waiting, and termination using Linux system calls.
+- **Inter-Process Communication:** Communication using pipes and named FIFOs.
+- **Signals:** Signal handling for worker coordination and process management.
+- **Multithreading:** Concurrent execution using POSIX threads.
+- **Synchronization:** Mutexes and semaphores for shared-resource protection.
+- **Memory Allocation:** First-Fit and Best-Fit allocation strategies.
+- **CPU Scheduling:** FCFS and Priority scheduling comparisons.
+- **Cache Replacement:** LRU and FIFO cache replacement comparisons.
+- **Process Groups:** Worker process-group management and coordinated shutdown.
+
+## Extra Feature – Process Group Management
+
+The project includes a process-group management feature that provides controls for worker processes, including starting, pausing, resuming, and stopping workers. It also includes a shutdown timing experiment for process groups.
+
+## xv6 Kernel Extensions
+
+The xv6 component demonstrates additional kernel-level operating-system functionality, including:
+
+- Priority-based process scheduling.
+- `setpriority()` system call.
+- `getzombiecount()` system call for zombie-process counting.
+- `getsyscallcount()` system call for system-call counting.
+
+## Technologies Used
+
+- C++
+- Python 3
+- PyQt5
+- Linux system calls
+- POSIX threads
+- Pipes and named FIFOs
+- Mutexes and semaphores
+- CMake and Make
+- xv6
+- QEMU and RISC-V toolchain for kernel testing
+
+## Installation and Setup
+
+The project is designed to run on Ubuntu 24.04.
+
+### 1. Install Dependencies
+
+Open a terminal in the project directory and execute:
+
+```bash
+bash scripts/install_ubuntu_deps.sh
+```
+
+To install the additional dependencies for xv6 and QEMU:
 
 ```bash
 bash scripts/install_ubuntu_deps.sh --xv6
+```
+
+### 2. Run the Application
+
+Start the main integrated application:
+
+```bash
 bash run.sh
 ```
 
-Omit the installer flag if you only need Linux. On low-memory VMs use `JOBS=1 bash run.sh`. Use `bash run.sh --test` for offscreen GUI and worker tests. Use `bash run.sh --cpp` for the C++ / Qt 5 edition (the same three modules linked in-process, with the process-group feature and clean SIGINT/SIGTERM shutdown). Use `bash run.sh --kernel` for the separate single-CPU QEMU boot. The kernel command requires QEMU 7.2+ and RISC-V GCC. Inspect the serial output before reporting a kernel pass.
+The application runs without requiring `sudo`.
 
-## Session and design
+## Available Commands
 
-- Start with four books. IDs are case-sensitive. Fields are printable and limited to 180 UTF-8 bytes. Limit 100 books, one copy per ID. The app holds books and loans in memory. Restarting a worker restores acknowledged state. Closing the window clears the session. Export logs or results before closing.
-- lab/live.py owns the integrated UI. lab/runtime.py supervises the three instances of the C++ executable built from lab/worker.cpp. Anonymous pipes carry commands and four named FIFOs carry worker updates. The live code reuses the catalogue, circulation and search classes in the three module directories.
-- lab/policies.py implements application-level policies. The view reads the selected packed byte pool. Both pools receive each successful record mutation once, starting with identical blocks of 512, 96, 160, 64, 128 and 256 bytes. When no hole fits, a pool grows by a 1024-byte block. Freed adjacent space coalesces inside its block. Fragmentation is 100 × (1 − largest hole / total free bytes). The plot keeps the current growth path and replaces the point at a repeated count. The C++ server maintains its own authoritative vector. These policies do not control Linux physical memory.
-- Borrow dispatch controls real request order. A batch is ready together. FCFS uses row order. Priority uses descending rank, breaking ties by row. Wait estimates sum prior service units, including rejected attempts. Each plotted point uses the first N rows. Only the selected order issues requests. The mutex race runs separately with a shared start gate, two live semaphore permits and acquisition tracing at the loan mutex.
-- Search has two warm caches at every capacity from 1 to 8, all observing the same query stream. The selected cache serves hits. Misses call the C++ search worker. Keys include the field and trimmed query with exact casing. Cached IDs use current loan status. Catalogue writes and explicit refresh clear the cache. Direct FIFO lookups bypass it.
-- Each worker has its own process group. Stop all sends a stop to each group and collects its worker. The timing experiment measures fresh multi-worker groups separately. Test limits uses a separate configurable semaphore.
-- Requirement map: M1 fork/exec/waitpid, M2 pipe + FIFO, M3 SIGCHLD / SIGUSR1 / SIGALRM, M4 pthread attributes (stack size in Module 1, detach state in Modules 2 and 3), M5 semaphore + mutex per module, M6 First/Best-fit, FCFS/Priority, LRU/FIFO. `ctest` runs 17 C++ tests.
-- Tests & conflicts exports scenario results and plot data. The saved Linux run in docs/live/verification.txt came from Debian 13 with Qt offscreen. QEMU and RISC-V GCC were unavailable there. No kernel pass is claimed.
-- The previous walkthrough and dashboard are available via `bash run.sh --guide` and `bash run.sh --advanced`. LEGACY.md, LEGACY-DEMO.md, older screenshots, standalone CMake examples and historical reports describe earlier versions. Use run.sh for this edition.
+| Command | Description |
+|---|---|
+| `bash run.sh` | Launch the main integrated application |
+| `bash run.sh --cpp` | Build and launch the C++/Qt application |
+| `bash run.sh --test` | Run application and worker tests |
+| `bash run.sh --graphs` | Generate experiment graphs |
+| `bash run.sh --kernel` | Run the xv6/QEMU test |
+| `bash run.sh --guide` | Open the project guide |
+| `bash run.sh --advanced` | Open the advanced dashboard |
 
+For virtual machines with limited memory, use:
 
+```bash
+JOBS=1 bash run.sh
+```
+
+## Project Structure
+
+```text
+CS325L-B-B12-LibraryCatalogueServer/
+├── app/                  # C++/Qt application
+├── common/               # Shared components
+├── module1-242740/       # Catalogue module
+├── module2-242776/       # Circulation module
+├── module3-242779/       # Search and indexing module
+├── extra-feature/        # Process-group functionality and experiments
+├── lab/                  # Integrated application and runtime
+├── xv6/                  # xv6 kernel source and extensions
+├── patches/              # Kernel patch files
+├── graphs/               # Experiment graphs and results
+├── docs/                 # Project documentation
+├── report/               # Final submission report
+├── scripts/              # Setup, build, and execution scripts
+├── run.sh                # Main application launcher
+└── README.md
+```
+
+## Final Project Report
+
+The final project report is available at:
+
+`report/B12_Final_Submission_Report.pdf`
+
+## Team B12
+
+**Mubashir Ali** – 242740
+**M. Ammar Kalim** – 242776
+**Abdullah Nasir** – 242779
+
+**Course:** CS325L – Operating Systems
