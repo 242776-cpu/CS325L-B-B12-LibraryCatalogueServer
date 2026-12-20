@@ -56,7 +56,7 @@ The xv6 component demonstrates additional kernel-level operating-system function
 
 - C++
 - Python 3
-- PyQt5
+- Qt5 with both C++ any py
 - Linux system calls
 - POSIX threads
 - Pipes and named FIFOs
