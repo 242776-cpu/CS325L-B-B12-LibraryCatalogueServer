@@ -136,7 +136,7 @@ CS325L-B-B12-LibraryCatalogueServer/
 
 The final project report is available at:
 
-`report/B12_Final_Submission_Report.pdf`
+`https://github.com/242776-cpu/CS325L-B-B12-LibraryCatalogueServer/blob/main/report/B12_Final_Submission_Report.pdf`
 
 ## Team B12
 
